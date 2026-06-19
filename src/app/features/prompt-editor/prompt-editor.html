@@ -1,0 +1,146 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ isEdit ? 'Editar prompt' : 'Nuevo prompt' }}</h1>
+    <p class="page-subtitle">
+      {{ isEdit ? 'Al cambiar el texto se registrará una nueva versión en el historial.' : 'Registra un prompt reutilizable para el equipo.' }}
+    </p>
+  </div>
+  <div class="head-actions">
+    <dx-button text="Cancelar" stylingMode="text" (onClick)="cancelar()"></dx-button>
+    <dx-button text="Guardar" icon="save" type="default" (onClick)="guardar()"></dx-button>
+  </div>
+</div>
+
+<div class="editor-grid">
+  <section class="card">
+    <h2>Clasificación</h2>
+    <div class="fields">
+      <div class="field col-2">
+        <label>Título *</label>
+        <dx-text-box [value]="form().titulo" (onValueChanged)="patch('titulo', $event.value)" placeholder="Ej. Integrar DataGrid en módulo de reportes">
+          <dx-validator>
+            <dxi-validation-rule type="required" message="El título es obligatorio"></dxi-validation-rule>
+          </dx-validator>
+        </dx-text-box>
+      </div>
+
+      <div class="field col-2">
+        <label>Objetivo *</label>
+        <dx-text-area [value]="form().objetivo" (onValueChanged)="patch('objetivo', $event.value)" [height]="60" placeholder="Qué resuelve o genera este prompt">
+          <dx-validator>
+            <dxi-validation-rule type="required" message="El objetivo es obligatorio"></dxi-validation-rule>
+          </dx-validator>
+        </dx-text-area>
+      </div>
+
+      <div class="field">
+        <label>Categoría *</label>
+        <dx-select-box [items]="categorias" [value]="form().categoria" displayExpr="label" valueExpr="value" (onValueChanged)="setCategoria($event.value)"></dx-select-box>
+      </div>
+
+      <div class="field">
+        <label>Subcategoría *</label>
+        <dx-select-box [items]="subcategorias()" [value]="form().subcategoria" (onValueChanged)="patch('subcategoria', $event.value)"></dx-select-box>
+      </div>
+
+      <div class="field">
+        <label>Módulo *</label>
+        <dx-text-box [value]="form().modulo" (onValueChanged)="patch('modulo', $event.value)" placeholder="Ej. Reportes">
+          <dx-validator>
+            <dxi-validation-rule type="required" message="El módulo es obligatorio"></dxi-validation-rule>
+          </dx-validator>
+        </dx-text-box>
+      </div>
+
+      <div class="field">
+        <label>Autor *</label>
+        <dx-text-box [value]="form().autor" (onValueChanged)="patch('autor', $event.value)" placeholder="Tu nombre">
+          <dx-validator>
+            <dxi-validation-rule type="required" message="El autor es obligatorio"></dxi-validation-rule>
+          </dx-validator>
+        </dx-text-box>
+      </div>
+
+      <div class="field col-2">
+        <label>Etiquetas</label>
+        <dx-tag-box
+          [value]="form().tags"
+          [items]="tagsSugeridos()"
+          [acceptCustomValue]="true"
+          [showClearButton]="true"
+          (onValueChanged)="patch('tags', $event.value)"
+          placeholder="angular, devextreme, bug…"
+        ></dx-tag-box>
+      </div>
+
+      <div class="field">
+        <label>Estado</label>
+        <dx-select-box [items]="estados" [value]="form().estado" [disabled]="!permisos().validar" (onValueChanged)="patch('estado', $event.value)"></dx-select-box>
+        @if (!permisos().validar) {
+          <span class="hint muted">Solo Auditoría puede validar; se guarda como Borrador.</span>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Prompt</h2>
+    <div class="field">
+      <label>Texto del prompt *</label>
+      <dx-text-area
+        [value]="form().promptText"
+        (onValueChanged)="patch('promptText', $event.value)"
+        [height]="220"
+        placeholder="Escribe el prompt. Usa {{ '{{variable}}' }} para campos reemplazables (ej. {{ '{{modulo}}' }})."
+      ></dx-text-area>
+    </div>
+    <div class="variables">
+      <span class="muted">Variables detectadas:</span>
+      @if (variablesDetectadas().length) {
+        @for (v of variablesDetectadas(); track v) {
+          <span class="tag-chip">{{ '{{' + v + '}}' }}</span>
+        }
+      } @else {
+        <span class="muted">ninguna</span>
+      }
+    </div>
+
+    @if (isEdit) {
+      <div class="field">
+        <label>Nota del cambio (nueva versión)</label>
+        <dx-text-box [value]="form().notaCambio" (onValueChanged)="patch('notaCambio', $event.value)" placeholder="Ej. Agrego contexto del stack para reducir interacciones"></dx-text-box>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <h2>Evaluación frente a Claude Code</h2>
+    <div class="eval-grid">
+      <div class="eval-item">
+        <label>Calidad de la solución</label>
+        <app-rating-stars [value]="form().calidadSolucion" [editable]="true" [mostrarValor]="false" (valueChange)="patch('calidadSolucion', $event)" />
+      </div>
+      <div class="eval-item">
+        <label>Comprensión del requerimiento</label>
+        <app-rating-stars [value]="form().comprension" [editable]="true" [mostrarValor]="false" (valueChange)="patch('comprension', $event)" />
+      </div>
+      <div class="eval-item">
+        <label>Eficiencia (tokens)</label>
+        <app-rating-stars [value]="form().eficienciaTokens" [editable]="true" [mostrarValor]="false" (valueChange)="patch('eficienciaTokens', $event)" />
+      </div>
+      <div class="eval-item">
+        <label>Nº de interacciones hasta el resultado</label>
+        <dx-number-box [value]="form().interacciones" [min]="1" [showSpinButtons]="true" (onValueChanged)="patch('interacciones', $event.value)"></dx-number-box>
+      </div>
+      <div class="eval-item">
+        <label>Tokens estimados</label>
+        <dx-number-box [value]="form().tokensEstimados" [min]="0" [step]="100" format="#,##0" [showSpinButtons]="true" (onValueChanged)="patch('tokensEstimados', $event.value)"></dx-number-box>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="editor-footer">
+  <dx-button text="Cancelar" stylingMode="outlined" (onClick)="cancelar()"></dx-button>
+  <dx-button text="Guardar prompt" icon="save" type="default" (onClick)="guardar()"></dx-button>
+</div>

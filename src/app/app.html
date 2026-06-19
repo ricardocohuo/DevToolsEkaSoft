@@ -1,0 +1,96 @@
+<div class="layout" [class.sidebar-cerrado]="!sidebarAbierto()">
+  <aside class="sidebar">
+    <div class="brand" (click)="irAInicio()">
+      <span class="brand-mark">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 8 10 12 6 16" />
+          <line x1="12" y1="16" x2="18" y2="16" />
+        </svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">Ekasoft AI Context Hub</span>
+        <span class="brand-sub">Auditoría Enterprise</span>
+      </div>
+    </div>
+
+    @if (permisos().crear) {
+      <dx-button class="btn-nuevo" text="Nuevo Prompt" icon="plus" type="default" width="100%" (onClick)="nuevoPrompt()"></dx-button>
+    }
+
+    <nav class="nav">
+      <a routerLink="/dashboard" routerLinkActive="active"><i class="dx-icon-home"></i><span>Panel de Control</span></a>
+      <a routerLink="/catalogo" routerLinkActive="active"><i class="dx-icon-bulletlist"></i><span>Biblioteca de Prompts</span></a>
+      <a routerLink="/logs" routerLinkActive="active"><i class="dx-icon-textdocument"></i><span>Logs de Auditoría</span></a>
+      <a routerLink="/metricas" routerLinkActive="active"><i class="dx-icon-chart"></i><span>Métricas de Eficiencia</span></a>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="sidebar-foot">
+      <button class="foot-link" (click)="proximamente('Configuración')"><i class="dx-icon-preferences"></i><span>Configuración</span></button>
+      <button class="foot-link" (click)="proximamente('Soporte')"><i class="dx-icon-help"></i><span>Soporte</span></button>
+
+      <div class="perfil-card">
+        <div class="avatar">{{ iniciales() }}</div>
+        <div class="perfil-info">
+          <dx-select-box
+            [items]="perfiles"
+            [value]="profile.perfil()"
+            displayExpr="label"
+            valueExpr="value"
+            stylingMode="text"
+            (onValueChanged)="cambiarPerfil($event.value)"
+          ></dx-select-box>
+          <span class="perfil-acceso">Perfil activo</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <dx-button icon="menu" stylingMode="text" (onClick)="toggleSidebar()"></dx-button>
+
+    <div class="search">
+      <dx-text-box
+        [value]="ui.busqueda()"
+        (onValueChanged)="onBusqueda($event.value)"
+        mode="search"
+        placeholder="Buscar prompts por nombre, etiqueta o autor…"
+        valueChangeEvent="keyup"
+        [showClearButton]="true"
+      ></dx-text-box>
+    </div>
+
+    <div class="spacer"></div>
+
+    <button class="icon-btn" title="Notificaciones" (click)="proximamente('Notificaciones')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+      </svg>
+    </button>
+    <button class="icon-btn" title="Consola CLI" (click)="proximamente('Consola CLI')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 17 10 11 4 5" />
+        <line x1="12" y1="19" x2="20" y2="19" />
+      </svg>
+    </button>
+
+    <span class="divider"></span>
+
+    @if (permisos().exportar) {
+      <dx-button text="Exportar" icon="export" type="default" (onClick)="exportar()"></dx-button>
+    }
+    @if (permisos().importar) {
+      <dx-button icon="import" hint="Importar JSON" stylingMode="outlined" (onClick)="fileInput.click()"></dx-button>
+      <input #fileInput type="file" accept="application/json" hidden (change)="importarArchivo($event)" />
+    }
+    <dx-button icon="refresh" hint="Restablecer datos de ejemplo" stylingMode="text" (onClick)="reiniciarDatos()"></dx-button>
+
+    <div class="avatar avatar-sm">{{ iniciales() }}</div>
+  </header>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

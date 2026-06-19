@@ -1,0 +1,73 @@
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Análisis / Distribución</div>
+    <h1 class="page-title">Métricas de Eficiencia</h1>
+    <p class="page-subtitle">Cómo se compone la biblioteca y dónde se concentran reutilización y desempeño.</p>
+  </div>
+</div>
+
+<div class="kpis">
+  <app-kpi-tile [valor]="metrics.tasaExitoPromedio() + '%'" label="Tasa de éxito promedio" icon="like" color="#15924b" />
+  <app-kpi-tile [valor]="metrics.calidadPromedio() + '/5'" label="Calidad promedio" icon="check" color="#f5a623" />
+  <app-kpi-tile [valor]="metrics.totalReutilizaciones()" label="Reutilizaciones totales" icon="copy" color="#2563eb" />
+  <app-kpi-tile [valor]="metrics.modulosCubiertos()" label="Módulos cubiertos" icon="folder" color="#6a3bdb" />
+</div>
+
+<div class="charts">
+  <section class="card chart-box">
+    <h2>Distribución por categoría</h2>
+    <dx-pie-chart [dataSource]="metrics.porCategoria()" type="doughnut" palette="Soft" class="chart">
+      <dxi-series argumentField="categoria" valueField="cantidad">
+        <dxo-label [visible]="true"></dxo-label>
+      </dxi-series>
+      <dxo-legend verticalAlignment="bottom" horizontalAlignment="center"></dxo-legend>
+      <dxo-tooltip [enabled]="true"></dxo-tooltip>
+    </dx-pie-chart>
+  </section>
+
+  <section class="card chart-box">
+    <h2>Distribución por estado</h2>
+    <dx-pie-chart [dataSource]="metrics.porEstado()" type="doughnut" palette="Pastel" class="chart">
+      <dxi-series argumentField="categoria" valueField="cantidad">
+        <dxo-label [visible]="true"></dxo-label>
+      </dxi-series>
+      <dxo-legend verticalAlignment="bottom" horizontalAlignment="center"></dxo-legend>
+      <dxo-tooltip [enabled]="true"></dxo-tooltip>
+    </dx-pie-chart>
+  </section>
+
+  <section class="card chart-box wide">
+    <h2>Top 10 prompts más reutilizados</h2>
+    <dx-chart [dataSource]="metrics.topReutilizados()" [rotated]="true" palette="Material" class="chart">
+      <dxi-series argumentField="titulo" valueField="vecesUtilizado" type="bar" name="Usos"></dxi-series>
+      <dxo-legend [visible]="false"></dxo-legend>
+      <dxo-tooltip [enabled]="true"></dxo-tooltip>
+      <dxo-argument-axis>
+        <dxo-label overlappingBehavior="hide"></dxo-label>
+      </dxo-argument-axis>
+    </dx-chart>
+  </section>
+
+  <section class="card chart-box">
+    <h2>Prompts por subcategoría</h2>
+    <dx-chart [dataSource]="metrics.porSubcategoria()" palette="Soft" class="chart">
+      <dxi-series argumentField="categoria" valueField="cantidad" type="bar" name="Prompts"></dxi-series>
+      <dxo-legend [visible]="false"></dxo-legend>
+      <dxo-tooltip [enabled]="true"></dxo-tooltip>
+      <dxo-argument-axis>
+        <dxo-label [rotationAngle]="-30" displayMode="rotate" overlappingBehavior="rotate"></dxo-label>
+      </dxo-argument-axis>
+    </dx-chart>
+  </section>
+
+  <section class="card chart-box">
+    <h2>Actividad por autor</h2>
+    <dx-chart [dataSource]="metrics.actividadPorAutor()" palette="Material" class="chart">
+      <dxo-common-series-settings argumentField="autor" type="bar"></dxo-common-series-settings>
+      <dxi-series valueField="cantidad" name="Prompts creados"></dxi-series>
+      <dxi-series valueField="reutilizaciones" name="Reutilizaciones"></dxi-series>
+      <dxo-legend verticalAlignment="bottom" horizontalAlignment="center"></dxo-legend>
+      <dxo-tooltip [enabled]="true"></dxo-tooltip>
+    </dx-chart>
+  </section>
+</div>

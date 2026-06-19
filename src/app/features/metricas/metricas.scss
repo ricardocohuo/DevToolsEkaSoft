@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+.chart-box h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.chart-box.wide {
+  grid-column: span 2;
+}
+.chart {
+  display: block;
+  height: 300px;
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 820px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .chart-box.wide {
+    grid-column: span 1;
+  }
+  .kpis {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,214 @@
+@if (prompt(); as p) {
+  <div class="detail-head card">
+    <div class="head-top">
+      <dx-button icon="back" stylingMode="text" text="Catálogo" (onClick)="volver()"></dx-button>
+      <div class="head-actions">
+        @if (permisos().editar) {
+          <dx-button text="Editar / nueva versión" icon="edit" stylingMode="outlined" (onClick)="editar(p)"></dx-button>
+        }
+      </div>
+    </div>
+    <h1 class="page-title">{{ p.titulo }}</h1>
+    <p class="page-subtitle">{{ p.objetivo }}</p>
+    <div class="badges">
+      <span class="chip chip-cat">{{ CATEGORIA_LABEL[p.categoria] }}</span>
+      <span class="chip">{{ p.subcategoria }}</span>
+      <span class="chip">Módulo: {{ p.modulo }}</span>
+      <app-estado-badge [estado]="p.estado" />
+    </div>
+    <div class="meta">
+      <span><i class="dx-icon-user"></i> {{ p.autor }}</span>
+      <span><i class="dx-icon-event"></i> Creado {{ p.createdAt | date: 'mediumDate' }}</span>
+      <span><i class="dx-icon-clock"></i> Actualizado {{ p.updatedAt | date: 'mediumDate' }}</span>
+      <span><i class="dx-icon-version"></i> {{ p.versiones.length }} versión(es)</span>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <div class="col-main">
+      <!-- Prompt vigente -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Prompt vigente <span class="muted">· v{{ p.versiones.length }}</span></h2>
+          <div class="section-actions">
+            @if (p.variables.length) {
+              <dx-button text="Usar plantilla" icon="edit" type="default" stylingMode="contained" (onClick)="abrirPlantilla()"></dx-button>
+            }
+            <dx-button text="Copiar" icon="copy" stylingMode="outlined" (onClick)="copiar(p.promptText, p.id)"></dx-button>
+          </div>
+        </div>
+        <pre class="code">{{ p.promptText }}</pre>
+        @if (p.variables.length) {
+          <div class="variables">
+            <span class="muted">Variables:</span>
+            @for (v of p.variables; track v) {
+              <span class="tag-chip">{{ '{{' + v + '}}' }}</span>
+            }
+          </div>
+        }
+        @if (p.tags.length) {
+          <div class="variables">
+            <span class="muted">Etiquetas:</span>
+            @for (t of p.tags; track t) {
+              <span class="tag-chip">{{ t }}</span>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Historial de versiones -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Historial de versiones</h2>
+          <span class="muted">La traza de cómo se refinó el prompt</span>
+        </div>
+        <div class="timeline">
+          @for (ver of p.versiones; track ver.numero) {
+            <div class="tl-item" [class.vigente]="ver.numero === p.versiones.length">
+              <div class="tl-header">
+                <strong>v{{ ver.numero }}</strong>
+                @if (ver.numero === p.versiones.length) {
+                  <span class="chip chip-vigente">vigente</span>
+                }
+                <span class="muted">{{ ver.fecha | date: 'mediumDate' }} · {{ ver.autor }}</span>
+              </div>
+              <div class="tl-nota">{{ ver.notaCambio }}</div>
+              <div class="tl-metricas">
+                <span title="Calidad de la solución">✔ {{ ver.evaluacion.calidadSolucion }}/5</span>
+                <span title="Comprensión">🧠 {{ ver.evaluacion.comprension }}/5</span>
+                <span title="Eficiencia en tokens">⚡ {{ ver.evaluacion.eficienciaTokens }}/5</span>
+                <span title="Interacciones hasta el resultado">🔁 {{ ver.evaluacion.interacciones }}</span>
+                <span title="Tokens estimados">≈ {{ ver.evaluacion.tokensEstimados | number }} tokens</span>
+              </div>
+              <pre class="code code-sm">{{ ver.promptText }}</pre>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-aside">
+      <!-- Métricas de evaluación -->
+      <section class="card">
+        <h2>Evaluación (vigente)</h2>
+        <div class="metric">
+          <span class="label">Calidad de la solución</span>
+          <app-rating-stars [value]="p.evaluacion.calidadSolucion" />
+        </div>
+        <div class="metric">
+          <span class="label">Comprensión</span>
+          <app-rating-stars [value]="p.evaluacion.comprension" />
+        </div>
+        <div class="metric">
+          <span class="label">Eficiencia (tokens)</span>
+          <app-rating-stars [value]="p.evaluacion.eficienciaTokens" />
+        </div>
+        <div class="metric">
+          <span class="label">Interacciones</span>
+          <strong>{{ p.evaluacion.interacciones }}</strong>
+        </div>
+        <div class="metric">
+          <span class="label">Tokens estimados</span>
+          <strong>{{ p.evaluacion.tokensEstimados | number }}</strong>
+        </div>
+      </section>
+
+      <!-- Comunidad -->
+      <section class="card">
+        <h2>Comunidad</h2>
+        <div class="metric">
+          <span class="label">Veces utilizado</span>
+          <strong class="big">{{ p.comunidad.vecesUtilizado }}</strong>
+        </div>
+        <div class="metric">
+          <span class="label">Calificación</span>
+          <span>
+            <app-rating-stars [value]="p.comunidad.calificacionPromedio" />
+            <span class="muted">({{ p.comunidad.votos.length }})</span>
+          </span>
+        </div>
+
+        @if (permisos().calificar) {
+          <div class="calificar">
+            <span class="label">Tu calificación</span>
+            <app-rating-stars
+              [value]="nuevaEstrellas()"
+              [editable]="true"
+              [mostrarValor]="false"
+              (valueChange)="nuevaEstrellas.set($event)"
+            />
+            <dx-text-area
+              [value]="nuevoComentario()"
+              (onValueChanged)="nuevoComentario.set($any($event.value) ?? '')"
+              [height]="64"
+              placeholder="Comentario (opcional)"
+            ></dx-text-area>
+            <dx-button text="Enviar calificación" icon="checklist" type="default" width="100%" (onClick)="calificar()"></dx-button>
+          </div>
+        }
+
+        @if (p.comunidad.votos.length) {
+          <div class="votos-list">
+            @for (v of p.comunidad.votos; track $index) {
+              <div class="voto">
+                <div class="voto-head">
+                  <app-rating-stars [value]="v.estrellas" [mostrarValor]="false" />
+                  <span class="muted">{{ v.autor }} · {{ v.fecha | date: 'shortDate' }}</span>
+                </div>
+                @if (v.comentario) {
+                  <div class="voto-com">{{ v.comentario }}</div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Validación (Auditoría) -->
+      @if (permisos().validar) {
+        <section class="card">
+          <h2>Validación</h2>
+          <p class="muted">Cambia el estado de gobierno del prompt.</p>
+          <div class="estado-actions">
+            <dx-button text="Validar" icon="check" type="success" stylingMode="outlined" (onClick)="cambiarEstado(p, 'Validado')"></dx-button>
+            <dx-button text="Borrador" icon="edit" stylingMode="outlined" (onClick)="cambiarEstado(p, 'Borrador')"></dx-button>
+            <dx-button text="Obsoleto" icon="trash" type="danger" stylingMode="outlined" (onClick)="cambiarEstado(p, 'Obsoleto')"></dx-button>
+          </div>
+        </section>
+      }
+    </aside>
+  </div>
+
+  <!-- Diálogo: usar plantilla -->
+  <dx-popup
+    [visible]="popupVisible()"
+    title="Usar plantilla · completar variables"
+    [width]="560"
+    height="auto"
+    [showCloseButton]="true"
+    [hideOnOutsideClick]="true"
+    (onHiding)="popupVisible.set(false)"
+  >
+    <div *dxTemplate="let d of 'content'" class="plantilla">
+      @for (v of valoresKeys(); track v) {
+        <div class="campo">
+          <label>{{ '{{' + v + '}}' }}</label>
+          <dx-text-box
+            [value]="valores()[v]"
+            (onValueChanged)="setValor(v, $event.value)"
+            [placeholder]="'Valor para ' + v"
+          ></dx-text-box>
+        </div>
+      }
+      <label class="muted">Vista previa</label>
+      <pre class="code code-sm">{{ previewTexto() }}</pre>
+      <dx-button text="Generar y copiar" icon="copy" type="default" width="100%" (onClick)="generarYCopiar()"></dx-button>
+    </div>
+  </dx-popup>
+} @else {
+  <div class="card empty">
+    <h2>Prompt no encontrado</h2>
+    <p class="muted">El prompt que buscas no existe o fue eliminado.</p>
+    <dx-button text="Volver al catálogo" icon="back" type="default" (onClick)="volver()"></dx-button>
+  </div>
+}

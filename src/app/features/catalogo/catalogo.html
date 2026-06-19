@@ -1,0 +1,161 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Biblioteca de Prompts</h1>
+    <p class="page-subtitle">
+      Gestiona y audita los prompts de la organización para Claude Code. Rastrea la eficiencia de
+      tokens y la tasa de éxito de cada prompt.
+    </p>
+  </div>
+  <div class="segmented">
+    <button [class.active]="vista() === 'tarjetas'" (click)="setVista('tarjetas')">Tarjetas</button>
+    <button [class.active]="vista() === 'lista'" (click)="setVista('lista')">Lista</button>
+  </div>
+</div>
+
+<div class="filters card">
+  <div class="filter">
+    <label>Tipo</label>
+    <div class="segmented">
+      <button [class.active]="tipo() === 'Todas'" (click)="setTipo('Todas')">Todas</button>
+      <button [class.active]="tipo() === 'NuevaFuncionalidad'" (click)="setTipo('NuevaFuncionalidad')">Funcionalidades</button>
+      <button [class.active]="tipo() === 'Correccion'" (click)="setTipo('Correccion')">Correcciones</button>
+    </div>
+  </div>
+  <div class="filter">
+    <label>Categoría</label>
+    <dx-select-box [items]="subcategoriaItems()" [value]="subcategoria()" stylingMode="outlined" (onValueChanged)="onSub($event.value)"></dx-select-box>
+  </div>
+  <div class="filter">
+    <label>Estado</label>
+    <dx-select-box [items]="estadoItems" [value]="estado()" stylingMode="outlined" (onValueChanged)="onEstado($event.value)"></dx-select-box>
+  </div>
+  <div class="filter">
+    <label>Módulo</label>
+    <dx-select-box [items]="moduloItems()" [value]="modulo()" stylingMode="outlined" (onValueChanged)="onModulo($event.value)"></dx-select-box>
+  </div>
+  <dx-button class="filter-reset" text="Reiniciar Filtros" icon="filter" stylingMode="outlined" (onClick)="reiniciarFiltros()"></dx-button>
+</div>
+
+@if (vista() === 'tarjetas') {
+  <div class="cards-grid">
+    @for (p of paginados(); track p.id) {
+      <article class="pcard">
+        <div class="pcard-head">
+          <div class="pcard-headtext">
+            <a class="pcard-title" (click)="ver(p)">{{ p.titulo }}</a>
+            <div class="pcard-meta">Creado por <strong>{{ p.autor }}</strong> · {{ tiempoRelativo(p.createdAt) }}</div>
+          </div>
+          <div class="pcard-actions">
+            <dx-button icon="copy" hint="Copiar y registrar uso" stylingMode="text" (onClick)="copiar(p)"></dx-button>
+            @if (permisos().editar) {
+              <dx-button icon="edit" hint="Editar" stylingMode="text" (onClick)="editar(p)"></dx-button>
+            }
+          </div>
+        </div>
+
+        <div class="pcard-tags">
+          <span class="chip" [class.chip-feature]="p.categoria === 'NuevaFuncionalidad'" [class.chip-bug]="p.categoria === 'Correccion'">
+            {{ CATEGORIA_LABEL[p.categoria] }}
+          </span>
+          <span class="chip">{{ p.subcategoria }}</span>
+          <span class="chip">Complejidad: {{ complejidadDe(p.evaluacion) }}</span>
+          <app-estado-badge [estado]="p.estado" />
+        </div>
+
+        <div class="code-preview pcard-preview" (click)="ver(p)">"{{ preview(p.promptText) }}"</div>
+
+        <div class="pcard-foot">
+          <div class="foot-metric">
+            <span class="foot-label">Tokens usados</span>
+            <span class="foot-val">
+              {{ p.evaluacion.tokensEstimados | number }}
+              <span class="eff" [class.delta-up]="effDelta(p.evaluacion) >= 0" [class.delta-down]="effDelta(p.evaluacion) < 0">
+                {{ effDelta(p.evaluacion) >= 0 ? '+' : '' }}{{ effDelta(p.evaluacion) }}% eff.
+              </span>
+            </span>
+          </div>
+          <div class="foot-metric right">
+            <span class="foot-label">Tasa de éxito</span>
+            <span class="foot-val tasa delta-up">{{ tasaExito(p.evaluacion) }}% ↗</span>
+          </div>
+        </div>
+      </article>
+    }
+
+    <article class="stats-card">
+      <div class="stats-icon"><i class="dx-icon-chart"></i></div>
+      <h3>Estadísticas de la biblioteca</h3>
+      <ul>
+        <li>Total de prompts <strong>{{ base().length }}</strong></li>
+        <li>Promedio de tokens <strong>{{ promedioTokens() | number }}</strong></li>
+        <li>Validados <strong>{{ validadosPct() }}%</strong></li>
+        <li>Última actualización <strong>{{ ultimaActualizacion() }}</strong></li>
+      </ul>
+      <dx-button text="Ver métricas completas" type="default" width="100%" (onClick)="irA('/metricas')"></dx-button>
+    </article>
+  </div>
+
+  <div class="pager">
+    <span class="muted">Mostrando {{ rangoDesde() }} a {{ rangoHasta() }} de {{ filtrados().length }} prompts</span>
+    <div class="pager-btns">
+      <button class="pg" [disabled]="paginaActual() === 1" (click)="irPagina(paginaActual() - 1)">‹</button>
+      @for (n of paginas(); track n) {
+        <button class="pg" [class.active]="n === paginaActual()" (click)="irPagina(n)">{{ n }}</button>
+      }
+      <button class="pg" [disabled]="paginaActual() === totalPaginas()" (click)="irPagina(paginaActual() + 1)">›</button>
+    </div>
+  </div>
+} @else {
+  <dx-data-grid
+    class="grid card"
+    [dataSource]="filtrados()"
+    keyExpr="id"
+    [showBorders]="false"
+    [rowAlternationEnabled]="true"
+    [columnAutoWidth]="true"
+    [wordWrapEnabled]="true"
+    [hoverStateEnabled]="true"
+    height="calc(100vh - 300px)"
+    (onOptionChanged)="onOptionChanged($event)"
+  >
+    <dxo-search-panel [visible]="true" [width]="280" [text]="ui.busqueda()"></dxo-search-panel>
+    <dxo-header-filter [visible]="true"></dxo-header-filter>
+    <dxo-filter-row [visible]="true"></dxo-filter-row>
+    <dxo-group-panel [visible]="true"></dxo-group-panel>
+    <dxo-column-chooser [enabled]="true" mode="select"></dxo-column-chooser>
+    <dxo-paging [pageSize]="12"></dxo-paging>
+    <dxo-pager [visible]="true" [showPageSizeSelector]="true" [allowedPageSizes]="[12, 24, 50]" [showInfo]="true"></dxo-pager>
+
+    <dxi-column dataField="titulo" caption="Prompt" [minWidth]="260" cellTemplate="tituloCell" [allowHeaderFiltering]="false"></dxi-column>
+    <dxi-column dataField="categoria" caption="Categoría" [width]="160">
+      <dxo-lookup [dataSource]="categorias" valueExpr="value" displayExpr="label"></dxo-lookup>
+    </dxi-column>
+    <dxi-column dataField="subcategoria" caption="Subcategoría" [width]="180"></dxi-column>
+    <dxi-column dataField="modulo" caption="Módulo" [width]="120"></dxi-column>
+    <dxi-column dataField="estado" caption="Estado" [width]="116" alignment="center" cellTemplate="estadoCell"></dxi-column>
+    <dxi-column dataField="comunidad.vecesUtilizado" caption="Usos" dataType="number" [width]="78" alignment="center"></dxi-column>
+    <dxi-column dataField="comunidad.calificacionPromedio" caption="Calificación" dataType="number" [width]="150" cellTemplate="ratingCell" [allowHeaderFiltering]="false"></dxi-column>
+    <dxi-column dataField="autor" caption="Autor" [width]="140"></dxi-column>
+    <dxi-column caption="Versiones" dataType="number" [width]="90" alignment="center" [calculateCellValue]="numVersiones" [allowHeaderFiltering]="false"></dxi-column>
+    <dxi-column caption="Acciones" [width]="128" [allowFiltering]="false" [allowSorting]="false" cellTemplate="accionesCell"></dxi-column>
+
+    <div *dxTemplate="let cell of 'tituloCell'" class="titulo-cell">
+      <a class="titulo-link" (click)="ver(cell.data)">{{ cell.data.titulo }}</a>
+      <div class="objetivo">{{ cell.data.objetivo }}</div>
+    </div>
+    <div *dxTemplate="let cell of 'estadoCell'">
+      <app-estado-badge [estado]="cell.data.estado" />
+    </div>
+    <div *dxTemplate="let cell of 'ratingCell'" class="rating-cell">
+      <app-rating-stars [value]="cell.data.comunidad.calificacionPromedio" />
+      <span class="votos">({{ cell.data.comunidad.votos.length }})</span>
+    </div>
+    <div *dxTemplate="let cell of 'accionesCell'" class="acciones">
+      <dx-button icon="find" hint="Ver detalle" stylingMode="text" (onClick)="ver(cell.data)"></dx-button>
+      <dx-button icon="copy" hint="Copiar y registrar uso" stylingMode="text" (onClick)="copiar(cell.data)"></dx-button>
+      @if (permisos().editar) {
+        <dx-button icon="edit" hint="Editar" stylingMode="text" (onClick)="editar(cell.data)"></dx-button>
+      }
+    </div>
+  </dx-data-grid>
+}

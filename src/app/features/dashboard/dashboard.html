@@ -1,0 +1,120 @@
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Análisis / Vista global</div>
+    <h1 class="page-title">Panel de Eficiencia de Prompts</h1>
+  </div>
+</div>
+
+<div class="kpis">
+  <app-kpi-tile
+    [valor]="metrics.tokensAhorrados() | number"
+    label="Tokens ahorrados (estimado)"
+    icon="money"
+    color="#0e9aa7"
+    sub="Por reutilizar en vez de reconstruir"
+  />
+  <app-kpi-tile
+    [valor]="metrics.tasaExitoPromedio() + '%'"
+    label="Tasa de éxito promedio"
+    icon="like"
+    color="#15924b"
+    [sub]="metrics.totalPrompts() + ' prompts evaluados'"
+  />
+  <app-kpi-tile
+    [valor]="metrics.totalReutilizaciones()"
+    label="Reutilizaciones totales"
+    icon="copy"
+    color="#2563eb"
+    [sub]="'≈ ' + (metrics.interaccionesEvitadas() | number) + ' interacciones evitadas'"
+  />
+  <app-kpi-tile
+    [valor]="metrics.porcentajeValidados() + '%'"
+    label="Prompts validados"
+    icon="check"
+    color="#6a3bdb"
+    [sub]="metrics.totalValidados() + ' de ' + metrics.totalPrompts() + ' prompts'"
+  />
+</div>
+
+<div class="dash-grid">
+  <section class="card chart-card">
+    <div class="card-head">
+      <h2>Actividad de prompts en el tiempo</h2>
+      <div class="segmented">
+        <button [class.active]="periodo() === 'dia'" (click)="setPeriodo('dia')">Diario</button>
+        <button [class.active]="periodo() === 'semana'" (click)="setPeriodo('semana')">Semanal</button>
+        <button [class.active]="periodo() === 'mes'" (click)="setPeriodo('mes')">Mensual</button>
+      </div>
+    </div>
+    <dx-chart [dataSource]="serie()" [customizePoint]="customizarPunto" class="chart">
+      <dxi-series argumentField="etiqueta" valueField="valor" type="bar" [cornerRadius]="4" name="Actividad"></dxi-series>
+      <dxo-legend [visible]="false"></dxo-legend>
+      <dxo-tooltip [enabled]="true"></dxo-tooltip>
+      <dxo-argument-axis>
+        <dxo-label overlappingBehavior="rotate"></dxo-label>
+      </dxo-argument-axis>
+    </dx-chart>
+  </section>
+
+  <section class="card perf-card">
+    <div class="card-head">
+      <h2>Recientes de alto rendimiento</h2>
+    </div>
+    <div class="perf-list">
+      @for (p of metrics.altoRendimiento(); track p.id) {
+        <button class="perf-item" [class.is-bug]="p.categoria === 'Correccion'" (click)="ver(p)">
+          <div class="perf-row">
+            <span
+              class="chip"
+              [class.chip-feature]="p.categoria === 'NuevaFuncionalidad'"
+              [class.chip-bug]="p.categoria === 'Correccion'"
+              >{{ CATEGORIA_LABEL[p.categoria] }}</span
+            >
+            <span class="perf-score">{{ tasaExito(p.evaluacion) }}%</span>
+          </div>
+          <div class="perf-title">{{ p.titulo }}</div>
+          <div class="perf-obj">{{ p.objetivo }}</div>
+        </button>
+      }
+    </div>
+    <dx-button text="Ver biblioteca completa" stylingMode="outlined" width="100%" (onClick)="irA('/catalogo')"></dx-button>
+  </section>
+</div>
+
+<section class="card audit-card">
+  <div class="card-head">
+    <h2>Log de auditoría de prompts</h2>
+    <span class="muted">Mostrando {{ eventosRecientes().length }} de {{ metrics.eventosAuditoria().length }} eventos</span>
+  </div>
+  <div class="table-scroll">
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th>Prompt</th>
+          <th>Evento</th>
+          <th>Autor</th>
+          <th>Cuándo</th>
+          <th>Estado</th>
+          <th class="num">Tokens</th>
+          <th class="num">Tasa éxito</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of eventosRecientes(); track $index) {
+          <tr (click)="irA('/prompt/' + e.promptId)">
+            <td class="strong">{{ e.prompt }}<span class="muted"> · {{ e.modulo }}</span></td>
+            <td>{{ e.tipo }}</td>
+            <td>{{ e.autor }}</td>
+            <td class="muted">{{ tiempoRelativo(e.fecha) }}</td>
+            <td><app-estado-badge [estado]="e.estado" /></td>
+            <td class="num">{{ e.tokens | number }}</td>
+            <td class="num"><span class="delta-up">{{ e.tasaExito }}%</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="audit-foot">
+    <dx-button text="Ver todos los logs" icon="textdocument" stylingMode="text" (onClick)="irA('/logs')"></dx-button>
+  </div>
+</section>

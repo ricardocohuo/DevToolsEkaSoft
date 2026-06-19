@@ -1,0 +1,82 @@
+:host {
+  display: block;
+  max-width: 1000px;
+}
+
+.head-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.editor-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field.col-2 {
+  grid-column: span 2;
+}
+label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #344054;
+}
+.hint {
+  font-size: 11px;
+}
+
+.variables {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.eval-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.eval-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f7f9fc;
+}
+
+.editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 720px) {
+  .fields,
+  .eval-grid {
+    grid-template-columns: 1fr;
+  }
+  .field.col-2 {
+    grid-column: span 1;
+  }
+}

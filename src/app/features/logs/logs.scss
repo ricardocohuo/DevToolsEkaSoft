@@ -1,0 +1,18 @@
+:host {
+  display: block;
+}
+.grid {
+  padding: 8px;
+}
+.link {
+  color: var(--c-primary-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.tasa {
+  font-weight: 700;
+  color: var(--c-success);
+}

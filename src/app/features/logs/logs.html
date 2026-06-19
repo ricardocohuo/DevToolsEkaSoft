@@ -1,0 +1,51 @@
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Auditoría / Actividad</div>
+    <h1 class="page-title">Logs de Auditoría</h1>
+    <p class="page-subtitle">
+      Traza completa de cómo se construyen y mejoran los prompts: cada versión registrada con su
+      autor, nota de cambio, métricas y estado.
+    </p>
+  </div>
+</div>
+
+<dx-data-grid
+  class="card grid"
+  [dataSource]="metrics.eventosAuditoria()"
+  [showBorders]="false"
+  [rowAlternationEnabled]="true"
+  [columnAutoWidth]="true"
+  [wordWrapEnabled]="true"
+  [hoverStateEnabled]="true"
+  height="calc(100vh - 230px)"
+>
+  <dxo-search-panel [visible]="true" [width]="280" placeholder="Buscar en los logs…"></dxo-search-panel>
+  <dxo-header-filter [visible]="true"></dxo-header-filter>
+  <dxo-filter-row [visible]="true"></dxo-filter-row>
+  <dxo-group-panel [visible]="true"></dxo-group-panel>
+  <dxo-sorting mode="multiple"></dxo-sorting>
+  <dxo-paging [pageSize]="15"></dxo-paging>
+  <dxo-pager [visible]="true" [showPageSizeSelector]="true" [allowedPageSizes]="[15, 30, 60]" [showInfo]="true"></dxo-pager>
+
+  <dxi-column dataField="prompt" caption="Prompt" [minWidth]="220" cellTemplate="promptCell" [allowHeaderFiltering]="false"></dxi-column>
+  <dxi-column dataField="modulo" caption="Módulo" [width]="120"></dxi-column>
+  <dxi-column dataField="tipo" caption="Evento" [width]="130"></dxi-column>
+  <dxi-column dataField="detalle" caption="Nota del cambio" [minWidth]="220" [allowHeaderFiltering]="false"></dxi-column>
+  <dxi-column dataField="autor" caption="Autor" [width]="130"></dxi-column>
+  <dxi-column dataField="fecha" caption="Fecha" dataType="string" [width]="170" cellTemplate="fechaCell" sortOrder="desc"></dxi-column>
+  <dxi-column dataField="estado" caption="Estado" [width]="116" alignment="center" cellTemplate="estadoCell"></dxi-column>
+  <dxi-column dataField="tokens" caption="Tokens" dataType="number" [width]="100" alignment="right"></dxi-column>
+  <dxi-column dataField="interacciones" caption="Interac." dataType="number" [width]="90" alignment="center"></dxi-column>
+  <dxi-column dataField="tasaExito" caption="Tasa éxito" dataType="number" [width]="110" alignment="right" cellTemplate="tasaCell"></dxi-column>
+
+  <div *dxTemplate="let cell of 'promptCell'">
+    <a class="link" (click)="ver(cell.data.promptId)">{{ cell.data.prompt }}</a>
+  </div>
+  <div *dxTemplate="let cell of 'fechaCell'">{{ cell.value | date: 'dd MMM y, HH:mm' }}</div>
+  <div *dxTemplate="let cell of 'estadoCell'">
+    <app-estado-badge [estado]="cell.data.estado" />
+  </div>
+  <div *dxTemplate="let cell of 'tasaCell'">
+    <span class="tasa">{{ cell.value }}%</span>
+  </div>
+</dx-data-grid>
